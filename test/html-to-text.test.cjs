@@ -6,7 +6,18 @@ const htmlToText = require('@postalsys/email-text-tools/lib/html-to-text');
 
 describe('html-to-text conversion', () => {
     it('converts a table whose cell spans run into the thousands', () => {
-        for (const span of ['colspan=7500', 'rowspan="9999"', "colspan = ' 00012000'", 'COLSPAN=10000 rowspan=20000']) {
+        for (const span of [
+            'colspan=7500',
+            'rowspan="9999"',
+            "colspan = ' 00012000'",
+            'COLSPAN=10000 rowspan=20000',
+            'title=">" colspan=9999',
+            'colspan=&#57;999',
+            'colspan=9&#x39;99',
+            'colspan=+9999',
+            'rowspan=+9999',
+            'colspan=1e4'
+        ]) {
             const text = htmlToText(`<table><tr><td ${span}>in the cell</td><th>head</th></tr></table><p>after</p>`);
             assert.ok(text.includes('in the cell') && text.includes('after'), span);
         }
