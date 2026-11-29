@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.1.5](https://github.com/postalsys/email-text-tools/compare/v3.1.4...v3.1.5) (2026-11-29)
+
+
+### Bug Fixes
+
+* convert a table with a huge cell span however the span is written ([4a9d827](https://github.com/postalsys/email-text-tools/commit/4a9d8276c0e9a604a8f59e6d7e24a7ecf425be5f))
+* convert a table with a huge cell span however the span is written ([3d804cd](https://github.com/postalsys/email-text-tools/commit/3d804cd7a2b7af37f7119a4c23986986258600ca))
+
 ## [3.1.4](https://github.com/postalsys/email-text-tools/compare/v3.1.3...v3.1.4) (2026-11-29)
 
 
