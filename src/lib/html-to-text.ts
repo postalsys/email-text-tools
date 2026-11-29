@@ -53,15 +53,25 @@ const htmlToTextCompiled = compile({
 const OBJECT_MEMBER_TAG = new RegExp(`<(/?)(?:${Object.getOwnPropertyNames(Object.prototype).join('|')})(?=[\\s/>]|$)`, 'gi');
 
 // The converter lays a table out recursively, one call per spanned cell, so a colspan or rowspan
-// in the thousands overflows the stack. A span of four digits or more in a cell's start tag
-// becomes 1, which lays the cell out as one column or row (a browser caps a colspan at 1000)
-const CELL_START_TAG = /<t[dh](?=[\s/>])[^>]*>/gi;
-const LARGE_SPAN = /\b((?:col|row)span\s*=\s*)(["']?)\s*\d{4,}/gi;
+// in the thousands overflows the stack. It reads a span as a number however it is written
+// ("9999", "+9999", "1e4", "&#57;999"), so no rewrite of the source text catches every form; a
+// conversion that overflows is run again with every span attribute renamed, which lays each cell
+// out as one column and one row. Mail with spans a table can use is converted as written
+const SPAN_ATTRIBUTE = /\b(?:col|row)span(?=\s*=)/gi;
+
+function convert(html: string): string {
+    return cleanupNewlines(htmlToTextCompiled(html));
+}
 
 // Wrapper function that applies post-processing
 export default function htmlToText(html: string): string {
-    const source = String(html ?? '')
-        .replace(OBJECT_MEMBER_TAG, '<$1span')
-        .replace(CELL_START_TAG, tag => tag.replace(LARGE_SPAN, '$1$21'));
-    return cleanupNewlines(htmlToTextCompiled(source));
+    const source = String(html ?? '').replace(OBJECT_MEMBER_TAG, '<$1span');
+    try {
+        return convert(source);
+    } catch (err) {
+        if (!(err instanceof RangeError)) {
+            throw err;
+        }
+        return convert(source.replace(SPAN_ATTRIBUTE, 'data-span'));
+    }
 }
