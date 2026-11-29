@@ -52,7 +52,16 @@ const htmlToTextCompiled = compile({
 // converter reads as the inline element an unknown one is anyway
 const OBJECT_MEMBER_TAG = new RegExp(`<(/?)(?:${Object.getOwnPropertyNames(Object.prototype).join('|')})(?=[\\s/>]|$)`, 'gi');
 
+// The converter lays a table out recursively, one call per spanned cell, so a colspan or rowspan
+// in the thousands overflows the stack. A span of four digits or more in a cell's start tag
+// becomes 1, which lays the cell out as one column or row (a browser caps a colspan at 1000)
+const CELL_START_TAG = /<t[dh](?=[\s/>])[^>]*>/gi;
+const LARGE_SPAN = /\b((?:col|row)span\s*=\s*)(["']?)\s*\d{4,}/gi;
+
 // Wrapper function that applies post-processing
 export default function htmlToText(html: string): string {
-    return cleanupNewlines(htmlToTextCompiled(String(html ?? '').replace(OBJECT_MEMBER_TAG, '<$1span')));
+    const source = String(html ?? '')
+        .replace(OBJECT_MEMBER_TAG, '<$1span')
+        .replace(CELL_START_TAG, tag => tag.replace(LARGE_SPAN, '$1$21'));
+    return cleanupNewlines(htmlToTextCompiled(source));
 }
