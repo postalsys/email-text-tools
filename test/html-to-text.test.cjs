@@ -5,6 +5,16 @@ const assert = require('node:assert/strict');
 const htmlToText = require('@postalsys/email-text-tools/lib/html-to-text');
 
 describe('html-to-text conversion', () => {
+    it('converts a table whose cell spans run into the thousands', () => {
+        for (const span of ['colspan=7500', 'rowspan="9999"', "colspan = ' 00012000'", 'COLSPAN=10000 rowspan=20000']) {
+            const text = htmlToText(`<table><tr><td ${span}>in the cell</td><th>head</th></tr></table><p>after</p>`);
+            assert.ok(text.includes('in the cell') && text.includes('after'), span);
+        }
+        // a span a table can use is left as it is, and so is text that only looks like one
+        assert.ok(htmlToText('<table><tr><td colspan=2>a</td></tr><tr><td>b</td><td>c</td></tr></table>').includes('a'));
+        assert.ok(htmlToText('<p>colspan=7500</p>').includes('colspan=7500'));
+    });
+
     it('converts an element named after a member of every object', () => {
         for (const name of Object.getOwnPropertyNames(Object.prototype)) {
             for (const html of [
