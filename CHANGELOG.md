@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.1.4](https://github.com/postalsys/email-text-tools/compare/v3.1.3...v3.1.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* convert a table whose cell spans run into the thousands ([55ca457](https://github.com/postalsys/email-text-tools/commit/55ca457316632a4d578493e1712e50774c7e6a2b))
+* convert a table whose cell spans run into the thousands ([f9e3cfb](https://github.com/postalsys/email-text-tools/commit/f9e3cfbea0808c46d7fcbe11d55b12440fd57592))
+
 ## [3.1.3](https://github.com/postalsys/email-text-tools/compare/v3.1.2...v3.1.3) (2026-11-28)
 
 
