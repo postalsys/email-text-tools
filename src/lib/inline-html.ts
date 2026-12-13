@@ -26,8 +26,9 @@ export interface QuotedMessage {
 
 export type InlineAction = 'reply' | 'reply-all' | 'forward';
 
+// Markup characters only, see escapeHtml in text-to-html.ts
 function escapeHtml(text: string): string {
-    return he.encode(text, { useNamedReferences: true });
+    return he.escape(text);
 }
 
 // Escaped text in place of a body that is not worth parsing

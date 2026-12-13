@@ -260,11 +260,18 @@ describe('inline locales', () => {
             assert.ok(inlineHtml('forward', 'x', MESSAGE, { locale: 'fr', tz: 'UTC' }).includes('<b>De : </b>'));
         });
 
-        it('should entity-encode translated text in HTML and leave no raw markup from it', () => {
+        // Markup characters are escaped and everything else is left as UTF-8: a named reference
+        // such as &odblac; is HTML5 only, and clients that know the HTML 4 names show it as text
+        it('should escape markup in translated text in HTML and leave other characters as they are', () => {
             const html = inlineHtml('reply', '<p>New</p>', MESSAGE, { locale: 'sv', tz: 'UTC' });
-            assert.ok(
-                html.includes('<div>Den m&aring;n 16 nov. 2026 kl. 9:45 skrev Jane Doe &lt;<a href="mailto:jane@example.com">jane@example.com</a>&gt;:</div>')
-            );
+            assert.ok(html.includes('<div>Den mån 16 nov. 2026 kl. 9:45 skrev Jane Doe &lt;<a href="mailto:jane@example.com">jane@example.com</a>&gt;:</div>'));
+
+            const hu = inlineHtml('reply', '<p>New</p>', Object.assign({}, MESSAGE, { from: { name: 'Ödön Űr <x>', address: 'odon@example.com' } }), {
+                locale: 'hu',
+                tz: 'UTC'
+            });
+            assert.ok(hu.includes('Ödön Űr &lt;x&gt;'));
+            assert.ok(!/&[a-zA-Z]+;/.test(hu.replace(/&(lt|gt|amp|quot|#x27|#39);/g, '')), 'no named references but the markup ones');
         });
     });
 

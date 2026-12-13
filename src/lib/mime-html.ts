@@ -268,7 +268,7 @@ function fallbackHtml(message: MimeHtmlMessage): string {
     if (!text && message.html) {
         text = fallbackText(message.html.toString());
     }
-    return `<div style="overflow: auto;"><div style="white-space: pre-wrap;">${he.encode((text || '').toString(), { useNamedReferences: true })}</div></div>`;
+    return `<div style="overflow: auto;"><div style="white-space: pre-wrap;">${he.escape((text || '').toString())}</div></div>`;
 }
 
 // True when a :not( argument contains another colon. Such selectors, like :is(), :where() and

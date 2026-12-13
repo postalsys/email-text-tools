@@ -2,6 +2,13 @@ import { LinkifyIt, REBuilder } from 'linkify-it';
 import he from 'he';
 import { TLDS } from './commonjs.cjs';
 
+// Only the characters that mean something in HTML are escaped and everything else stays as it is,
+// the documents this goes into are UTF-8. Named references put HTML5-only names such as &odblac;
+// (o with double acute) into mail, which clients that only know the HTML 4 names show as text
+function escapeHtml(text: string): string {
+    return he.escape(text);
+}
+
 // Characters linkify-it 6 accepts in the local part of a schemaless address, less the slash, and
 // less the apostrophe as the first character. With them a path such as
 // usr/lib/addons/langpack-de@firefox.example.com/install.rdf, or a quoted
@@ -141,13 +148,11 @@ function linkifyAndHtmlEscape(text: string): string {
                     switch (part.type) {
                         case 'text': {
                             // normal text, escape HTML
-                            return he.encode(part.content, { useNamedReferences: true });
+                            return escapeHtml(part.content);
                         }
                         case 'link':
                             // URL with html escaped text content and URL
-                            return `<a href="${he.encode(part.url, { useNamedReferences: true })}">${he.encode(part.text, {
-                                useNamedReferences: true
-                            })}</a>`;
+                            return `<a href="${escapeHtml(part.url)}">${escapeHtml(part.text)}</a>`;
                     }
                     return '';
                 })
@@ -158,7 +163,7 @@ function linkifyAndHtmlEscape(text: string): string {
     }
 
     // No links or exception, so HTML escape everything
-    return he.encode(text, { useNamedReferences: true });
+    return escapeHtml(text);
 }
 
 function textLinesToHtml(lines: string[]): string {
