@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.1.8](https://github.com/postalsys/email-text-tools/compare/v3.1.7...v3.1.8) (2026-12-13)
+
+
+### Bug Fixes
+
+* escape only markup characters in the HTML made from text ([5a1fc68](https://github.com/postalsys/email-text-tools/commit/5a1fc680eefe1c2b8d55647c6b627f4817c7fc2e))
+* update dependencies ([cc5c545](https://github.com/postalsys/email-text-tools/commit/cc5c545c853e3f009a024cb60c9778a3806ff7c7))
+* update dependencies and the bundled css-what ([0e3bdf7](https://github.com/postalsys/email-text-tools/commit/0e3bdf7d4bd7cd24b037f692c7ec658f79ad678f))
+
 ## [3.1.7](https://github.com/postalsys/email-text-tools/compare/v3.1.6...v3.1.7) (2026-12-09)
 
 
