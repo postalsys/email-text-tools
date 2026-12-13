@@ -100,7 +100,7 @@
         "typescript-eslint": "8.75.0"
     },
     "dependencies": {
-        "@postalsys/email-content": "0.1.24",
+        "@postalsys/email-content": "0.1.25",
         "dompurify": "3.5.1",
         "he": "1.2.0",
         "html-to-text": "10.0.1",
