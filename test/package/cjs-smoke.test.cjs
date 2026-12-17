@@ -49,7 +49,7 @@ describe('CommonJS build', () => {
     });
 
     it('keeps the shape of the pre-TypeScript module', () => {
-        assert.deepEqual(Object.keys(tools), ['textToHtml', 'htmlToText', 'inlineHtml', 'inlineText', 'mimeHtml', 'INLINE_STYLE_BLOCK']);
+        assert.deepEqual(Object.keys(tools), ['textToHtml', 'htmlToText', 'inlineHtml', 'inlineText', 'mimeHtml', 'INLINE_STYLE_BLOCK', 'htmlToMarkdown']);
         assert.equal(tools.INLINE_STYLE_BLOCK, require('@postalsys/email-text-tools/lib/inline-style').INLINE_STYLE_BLOCK);
         assert.match(tools.INLINE_STYLE_BLOCK, /^<style>[\s\S]*blockquote[\s\S]*<\/style>$/);
         for (const key of ['textToHtml', 'htmlToText', 'inlineHtml', 'inlineText']) {
@@ -57,6 +57,8 @@ describe('CommonJS build', () => {
             assert.ok(descriptor.writable && descriptor.enumerable, key);
             assert.equal(tools[key], require('@postalsys/email-text-tools/lib/' + key.replace(/[A-Z]/g, c => '-' + c.toLowerCase())));
         }
+        assert.equal(tools.htmlToMarkdown, require('@postalsys/email-text-tools/lib/html-to-markdown'));
+        assert.equal(require('@postalsys/email-text-tools/lib/html-to-markdown').default, tools.htmlToMarkdown);
         assert.equal(typeof Object.getOwnPropertyDescriptor(tools, 'mimeHtml').get, 'function');
         assert.equal(tools.default, tools);
         assert.ok(!Object.keys(tools).includes('default'));
@@ -87,7 +89,8 @@ describe('CommonJS build', () => {
         assert.deepEqual(Object.keys(require('@postalsys/email-text-tools/lib/html-guard')).sort(), [
             'MAX_NESTING_DEPTH',
             'exceedsNestingDepth',
-            'fallbackText'
+            'fallbackText',
+            'renameObjectMemberTags'
         ]);
     });
 

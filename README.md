@@ -10,7 +10,7 @@ import { mimeHtml, textToHtml } from '@postalsys/email-text-tools';
 const { mimeHtml, textToHtml } = require('@postalsys/email-text-tools');
 ```
 
-`require()` loads `mimeHtml` (and with it jsdom) only on first access; an ES module import loads it up front.
+`require()` loads `mimeHtml` (and with it jsdom) only on first access; an ES module import loads it up front. `htmlToMarkdown()` converts sanitized HTML to Markdown, see [Markdown rendering](#markdown-rendering).
 
 `INLINE_STYLE_BLOCK` is the `<style>` block `mimeHtml()` prepends to a message that only has a text body (font and the colours of nested quotes), for a caller that converts text with `textToHtml()` itself and wants the same styling. Reading it does not load jsdom.
 
@@ -31,6 +31,41 @@ The output is two wrappers: an outer `<div style="overflow: auto; contain: paint
 Markup without a `<style>` start tag is sanitized once; the first pass exists to find and filter the stylesheets before they are inlined.
 
 Input nested more than about 1000 elements deep, or that the parser cannot process, is rendered as escaped plain text instead of throwing. `inlineHtml()` applies the same depth limit to the quoted message and to the new content, and quotes escaped text instead when it is exceeded.
+
+## Markdown rendering
+
+`htmlToMarkdown(html)` converts sanitized HTML, the output of `mimeHtml()`, to Markdown for readers that are programs: an integration that stores the body, or a language model that reads it. It does not sanitize, so it must never be handed raw message HTML to make it safe.
+
+```js
+const { mimeHtml, htmlToMarkdown } = require('@postalsys/email-text-tools');
+const markdown = htmlToMarkdown(mimeHtml({ html, text }));
+```
+
+It does not load jsdom. The rules below are the specification of the output; a change to any of them is a change to the output that callers see.
+
+**Text never becomes structure.** Every character of message text that could start Markdown syntax is escaped: `\`, `` ` ``, `*`, `[`, `]`, `<`, `>`, `|`, `~`, an `_` that is not between two letters or digits, an `&` that would read as a character reference, and a `!` at the end of a run of text (it would make a link that follows an image). A line of text that would start a heading (`#`), a list item (`-`, `+`, `1.`), or a rule or setext underline (a line of `-` or `=`) is escaped at its start. Structure in the output comes only from elements in the HTML.
+
+**Hidden content.** An element with the `hidden` attribute, `display: none` or a zero `opacity` in its own style is left out with everything inside it. Text under a zero `font-size` or `visibility: hidden` / `collapse` is left out unless an element closer to it declares a size or visibility of its own (layout tables set a zero font size on a cell and give the content inside a real one). `mimeHtml()` has inlined the style sheets by then; text hidden any other way stays. Zero width characters and the soft hyphen are removed.
+
+**Elements.**
+
+- `h1` to `h6`: `#` to `######` and the heading text on one line.
+- `p` and other blocks: paragraphs, separated by a blank line. A `div` holding only inline content is one line, which is how Gmail and Outlook on the web write a message; an empty one (`<div><br></div>`) is a blank line. `br` is a line break.
+- `b`, `strong`: `**`. `i`, `em`, `cite`, `dfn`: `*`. `s`, `strike`, `del`: `~~`. Whitespace at either end stays outside the markers.
+- `code`, `kbd`, `samp`, `tt`: a code span in single backticks. Code that holds a backtick or a `|` is written as escaped text instead, because either could end the span early (a neighbouring span's backtick joins the next fence; GFM splits table cells on `|` before it reads code). `pre`: a fenced code block with at least three backticks and one more than the longest run inside; its text is kept as it is.
+- `ul`, `ol` (with `start`), `menu`, `dir`: `- ` and `1. ` items. Content after the first line, and nested lists, are indented to the item text. A list nested in an item keeps the list tight.
+- `blockquote`: `> ` before every line, nested quotes adding a level. From 20 levels down no further markers are added.
+- `hr`: `---`.
+- `table`: a Markdown table when it holds data (at least two rows and two columns, at most 50 columns and 2,000 cells, no block element inside a cell, and no `role="presentation"` or `role="none"`); the first row is the header and `colspan` adds empty cells. Any other table, which is most tables in mail, is read as the blocks inside its cells, row by row.
+- `details` and `summary`: the summary as a paragraph, then the content. The collapsed thread marker EmailEngine puts around quoted history is therefore shown open.
+- `a`: `[text](url)` for `http:`, `https:` and `mailto:` targets, `<url>` when the text is the address or there is no text. Any other target (`javascript:`, `#anchor`, `ftp:`) leaves the text only.
+- `img`: `![alt](src)` for `http:`, `https:` and `cid:` sources, the alt text alone for any other source, and nothing for an image of one pixel or less in either dimension (a tracking pixel).
+- Whitespace in destinations and `(`, `)`, `<`, `>`, `\` are percent-encoded, so nothing in an address can end the link early.
+- Inline elements wrapped around blocks (a `span` or `font` around a whole section) are read as if they were not there. Elements whose content is never shown as text (`head`, `script`, `style`, `template`, `svg`, `math`, media and embeds) are left out.
+
+**Output.** `\n` line endings, no trailing whitespace outside code blocks, at most one blank line in a row, no leading or trailing blank lines, Unicode NFC. Empty input gives an empty string. The same HTML always gives the same Markdown.
+
+**Hostile input.** Input nested more than about 1000 elements deep is converted to plain text with its tags removed, escaped the same way. The function never throws on markup. Time is linear in the input: about 2.5 ms for 50 KB of sanitized HTML and 60 ms for 1 MB (see `docs/PERFORMANCE.md`).
 
 ## Reply and forward headers
 

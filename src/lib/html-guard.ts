@@ -122,3 +122,13 @@ export function fallbackText(html: string): string {
     }
     return he.decode(parts.join(''));
 }
+
+// node-html-parser looks tag names up in plain objects, so an element named after a member of every
+// object ("constructor", "valueOf") finds that member there and is misread, or makes a conversion
+// throw. A sender can put one in any message, so such a tag is renamed to a span before parsing,
+// which is how an unknown inline element is read anyway
+const OBJECT_MEMBER_TAG = new RegExp(`<(/?)(?:${Object.getOwnPropertyNames(Object.prototype).join('|')})(?=[\\s/>]|$)`, 'gi');
+
+export function renameObjectMemberTags(html: string): string {
+    return html.replace(OBJECT_MEMBER_TAG, '<$1span');
+}

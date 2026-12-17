@@ -70,4 +70,26 @@ describe('memory held between calls', () => {
         const retained = Number(runWithGc(script));
         assert.ok(retained < 20 * 1024 * 1024, `retained ${(retained / 1024 / 1024).toFixed(1)} MB`);
     });
+    it('retains no message heap across thousands of htmlToMarkdown calls', () => {
+        // The converter caches per element on an instance made for each call, which must let each
+        // message go with its tree
+        const script = `
+            const htmlToMarkdown = require('@postalsys/email-text-tools/lib/html-to-markdown');
+            const message = i =>
+                '<div style="font-size:0"><p style="font-size:14px" class="c' + i + '">' + i + ' ' + 'x'.repeat(2000) +
+                '<a href="https://example.com/' + i + '">link</a></p><table><tr><td>a</td><td>' + i + '</td></tr><tr><td>b</td><td>c</td></tr></table></div>';
+            const settle = () => new Promise(resolve => setTimeout(resolve, 20)).then(() => { global.gc(); global.gc(); });
+            (async () => {
+                for (let i = 0; i < 50; i++) htmlToMarkdown(message(i));
+                await settle();
+                const before = process.memoryUsage().heapUsed;
+                for (let i = 0; i < 5000; i++) htmlToMarkdown(message(1000 + i));
+                await settle();
+                await settle();
+                console.log(process.memoryUsage().heapUsed - before);
+            })();
+        `;
+        const retained = Number(runWithGc(script));
+        assert.ok(retained < 10 * 1024 * 1024, `retained ${(retained / 1024 / 1024).toFixed(1)} MB`);
+    });
 });

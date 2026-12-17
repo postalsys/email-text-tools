@@ -260,3 +260,16 @@ for (const email of emails) {
 // After - concurrent with worker pool
 const results = await Promise.all(emails.map(email => mimeHtml.async({ html: email.html }, { useWorkerPool: true })));
 ```
+
+## htmlToMarkdown
+
+`htmlToMarkdown()` walks the sanitized HTML once with node-html-parser and keeps its per-element caches only for the duration of a call. Measured with `node benchmark/markdown-benchmark.cjs` (generated newsletter-like bodies with layout tables, a style sheet, links, images and data tables, sanitized by `mimeHtml()` first), Node.js 24 on an Apple M-series machine:
+
+| Input  | Sanitized HTML | Markdown     | p50     | p99    |
+| ------ | -------------- | ------------ | ------- | ------ |
+| 5 KB   | 7 KB           | 2 KB (30%)   | 0.30 ms | 3.5 ms |
+| 50 KB  | 67 KB          | 20 KB (31%)  | 2.4 ms  | 6.5 ms |
+| 500 KB | 657 KB         | 203 KB (31%) | 31 ms   | 45 ms  |
+| 1 MB   | 1346 KB        | 416 KB (31%) | 60 ms   | 88 ms  |
+
+On 1,500 real messages sanitized the same way, the median conversion took 0.14 ms and the Markdown was 11% of the size of the sanitized HTML, since real mail carries far more inline style than text. Repeated conversions retain no heap (`test/memory.test.cjs`).

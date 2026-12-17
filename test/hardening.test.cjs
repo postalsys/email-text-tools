@@ -438,6 +438,7 @@ describe('hostile input hardening', () => {
                 "const loaded = () => Object.keys(require.cache).some(k => k.endsWith('/dist/vendor/jsdom.cjs'));",
                 'const before = loaded();',
                 "tools.htmlToText('<p>x</p>');",
+                "tools.htmlToMarkdown('<p>x</p>');",
                 'tools.INLINE_STYLE_BLOCK.length;',
                 'const afterText = loaded();',
                 "const out = tools.mimeHtml({ html: '<p>x</p>' });",

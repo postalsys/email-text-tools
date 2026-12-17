@@ -1,4 +1,5 @@
 import { compile } from 'html-to-text';
+import { renameObjectMemberTags } from './html-guard.js';
 
 // Post-process function to clean up excessive newlines
 function cleanupNewlines(text: string): string {
@@ -46,12 +47,6 @@ const htmlToTextCompiled = compile({
     limits: { maxDepth: 500, ellipsis: '' }
 });
 
-// The converter's selector picker looks a tag name up in a plain object, so an element named after a
-// member of every object ("constructor", "valueOf") finds that member there and the conversion
-// throws. A sender can put one in any message, so such a tag is renamed to a span first, which the
-// converter reads as the inline element an unknown one is anyway
-const OBJECT_MEMBER_TAG = new RegExp(`<(/?)(?:${Object.getOwnPropertyNames(Object.prototype).join('|')})(?=[\\s/>]|$)`, 'gi');
-
 // The converter lays a table out recursively, one call per spanned cell, so a colspan or rowspan
 // in the thousands overflows the stack. It reads a span as a number however it is written
 // ("9999", "+9999", "1e4", "&#57;999"), so no rewrite of the source text catches every form; a
@@ -65,7 +60,7 @@ function convert(html: string): string {
 
 // Wrapper function that applies post-processing
 export default function htmlToText(html: string): string {
-    const source = String(html ?? '').replace(OBJECT_MEMBER_TAG, '<$1span');
+    const source = renameObjectMemberTags(String(html ?? ''));
     try {
         return convert(source);
     } catch (err) {

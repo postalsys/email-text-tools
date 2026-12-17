@@ -12,7 +12,7 @@ import { execFile, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
-import textTools, { textToHtml, htmlToText, inlineHtml, inlineText, mimeHtml, INLINE_STYLE_BLOCK } from '@postalsys/email-text-tools';
+import textTools, { textToHtml, htmlToText, htmlToMarkdown, inlineHtml, inlineText, mimeHtml, INLINE_STYLE_BLOCK } from '@postalsys/email-text-tools';
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -52,7 +52,7 @@ describe('ES module build', () => {
     });
 
     it('exposes named and default exports', async () => {
-        assert.deepEqual(Object.keys(textTools), ['textToHtml', 'htmlToText', 'inlineHtml', 'inlineText', 'mimeHtml', 'INLINE_STYLE_BLOCK']);
+        assert.deepEqual(Object.keys(textTools), ['textToHtml', 'htmlToText', 'inlineHtml', 'inlineText', 'mimeHtml', 'INLINE_STYLE_BLOCK', 'htmlToMarkdown']);
         assert.equal(textTools.textToHtml, textToHtml);
         assert.equal(textTools.mimeHtml, mimeHtml);
         assert.equal(textTools.INLINE_STYLE_BLOCK, INLINE_STYLE_BLOCK);
@@ -61,6 +61,8 @@ describe('ES module build', () => {
         assert.equal((await import('@postalsys/email-text-tools/lib/mime-html')).default, mimeHtml);
         assert.equal((await import('@postalsys/email-text-tools/lib/inline-html.js')).default, inlineHtml);
         assert.equal(typeof htmlToText, 'function');
+        assert.equal(textTools.htmlToMarkdown, htmlToMarkdown);
+        assert.equal((await import('@postalsys/email-text-tools/lib/html-to-markdown')).default, htmlToMarkdown);
         assert.equal(typeof inlineText, 'function');
         const guard = await import('@postalsys/email-text-tools/lib/html-guard');
         assert.equal(guard.MAX_NESTING_DEPTH, 1000);
@@ -73,6 +75,7 @@ describe('ES module build', () => {
         assert.equal(mimeHtml(message), cjs.mimeHtml(message));
         assert.equal(textToHtml(message.text), cjs.textToHtml(message.text));
         assert.equal(htmlToText(message.html), cjs.htmlToText(message.html));
+        assert.equal(htmlToMarkdown(mimeHtml(message)), cjs.htmlToMarkdown(cjs.mimeHtml(message)));
         assert.equal(INLINE_STYLE_BLOCK, cjs.INLINE_STYLE_BLOCK);
     });
 
