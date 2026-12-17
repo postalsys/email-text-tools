@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.0](https://github.com/postalsys/email-text-tools/compare/v3.1.8...v3.2.0) (2026-12-17)
+
+
+### Features
+
+* htmlToMarkdown converts sanitized HTML to Markdown ([284f365](https://github.com/postalsys/email-text-tools/commit/284f365b43913565f433b60de58389b8594c0206))
+
 ## [3.1.8](https://github.com/postalsys/email-text-tools/compare/v3.1.7...v3.1.8) (2026-12-13)
 
 
