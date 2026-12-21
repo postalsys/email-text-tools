@@ -101,7 +101,7 @@
     },
     "dependencies": {
         "@postalsys/email-content": "0.1.27",
-        "dompurify": "3.5.1",
+        "dompurify": "3.5.2",
         "he": "1.2.0",
         "html-to-text": "10.0.1",
         "linkify-it": "6.1.2",
