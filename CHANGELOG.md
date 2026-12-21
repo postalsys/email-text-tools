@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.2](https://github.com/postalsys/email-text-tools/compare/v3.2.1...v3.2.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* update dependencies ([9f8f5d8](https://github.com/postalsys/email-text-tools/commit/9f8f5d871ea0633bde1ffa20c2771899209d85f8))
+
 ## [3.2.1](https://github.com/postalsys/email-text-tools/compare/v3.2.0...v3.2.1) (2026-12-19)
 
 
