@@ -145,9 +145,10 @@ describe('Packed package', () => {
             assert.ok(files.includes(`dist/${format}/lib/commonjs.cjs`));
             assert.ok(files.includes(`dist/${format}/lib/jsdom.cjs`));
             assert.ok(files.includes(`dist/${format}/lib/juice.cjs`));
+            assert.ok(files.includes(`dist/${format}/lib/html-to-text-vendor.cjs`));
             assert.ok(files.includes(`dist/${format}/package.json`));
         }
-        for (const name of ['jsdom', 'juice'].flatMap(bundle => [`${bundle}.cjs`, `${bundle}.LICENSES.txt`, `${bundle}.packages.json`])) {
+        for (const name of ['jsdom', 'juice', 'html-to-text'].flatMap(bundle => [`${bundle}.cjs`, `${bundle}.LICENSES.txt`, `${bundle}.packages.json`])) {
             assert.ok(files.includes(`dist/vendor/${name}`), `dist/vendor/${name} is packed`);
         }
         // the date table is derived from Unicode CLDR data, whose license asks for its notice

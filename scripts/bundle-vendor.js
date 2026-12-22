@@ -1,5 +1,5 @@
-// Bundles jsdom and juice, each with everything it loads, into one CommonJS file apiece:
-// dist/vendor/jsdom.cjs and dist/vendor/juice.cjs.
+// Bundles jsdom, juice and html-to-text, each with everything it loads, into one CommonJS file
+// apiece: dist/vendor/jsdom.cjs, dist/vendor/juice.cjs and dist/vendor/html-to-text.cjs.
 //
 // jsdom is what DOMPurify sanitizes on, so its HTML parser (parse5) decides how hostile markup is
 // read before it is cleaned, and juice inlines the stylesheets of a message. Both are ES module
@@ -8,16 +8,22 @@
 // binary with @yao-pkg/pkg, which cannot load ES modules. Rather than holding either on its last
 // CommonJS release, the build turns them into real CommonJS here, so fixes keep arriving.
 //
-// Both are devDependencies for that reason: nothing at runtime resolves the packages themselves.
+// html-to-text has a CommonJS build, but it and cheerio (which juice loads) ask for domutils 3, the
+// last CommonJS line, and its known denial of service problems are fixed only in 4.1, an ES module.
+// The override in package.json puts domutils 4 under both, and the bundle makes that loadable.
+//
+// They are devDependencies for that reason: nothing at runtime resolves the packages themselves.
 //
 // juice is bundled through its `juice/client` entry, the juice() function without the file and URL
 // inlining helpers (web-resource-inliner), which this library never calls.
 //
-// One jsdom internal does not survive bundling and is patched in place. The build fails when a
+// Two files are patched in place. The build fails when a
 // patch did not apply, whether its pattern stopped matching or its file moved, rather than
 // shipping a bundle that breaks at runtime:
 // - the synchronous XMLHttpRequest worker is located with require.resolve() at load time. This
 //   library never runs scripts or loads resources, so the path is replaced with null.
+// - domutils 4 no longer re-exports the node checks of domhandler, which cheerio's selector code reads
+//   from it. They look at the type of a node only, so they fit the nodes of either domhandler.
 //
 // The licenses of every bundled package are written to dist/vendor/<name>.LICENSES.txt and the
 // package list to dist/vendor/<name>.packages.json, so a consumer's license listing can name them.
@@ -45,7 +51,19 @@ const BUNDLES = [
     {
         name: 'juice',
         // juice/client is an ES module, its default export is the juice() function
-        entry: "module.exports = require('juice/client').default;"
+        entry: "module.exports = require('juice/client').default;",
+        patches: [
+            {
+                file: /domutils[\\/]dist[\\/]index\.js$/,
+                pattern: /export \* from "\.\/traversal\.js";/,
+                replacement: `export * from "./traversal.js";
+export { isTag, isCDATA, isText, isComment, isDocument, hasChildren } from "domhandler";`
+            }
+        ]
+    },
+    {
+        name: 'html-to-text',
+        entry: "module.exports = { compile: require('html-to-text').compile };"
     }
 ];
 

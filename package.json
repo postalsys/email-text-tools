@@ -92,24 +92,25 @@
         "esbuild": "0.28.2",
         "eslint": "10.17.0",
         "eslint-config-prettier": "10.2.0",
-        "globals": "17.15.0",
+        "globals": "17.15.1",
+        "html-to-text": "10.0.1",
         "jsdom": "31.3.0",
         "juice": "12.2.9",
         "prettier": "3.10.3",
         "typescript": "6.0.3",
-        "typescript-eslint": "8.76.0"
+        "typescript-eslint": "8.77.0"
     },
     "dependencies": {
         "@postalsys/email-content": "0.1.27",
         "dompurify": "3.5.2",
         "he": "1.2.0",
-        "html-to-text": "10.0.1",
         "linkify-it": "6.1.2",
         "node-html-parser": "9.0.22",
         "tlds": "1.261.0"
     },
     "overrides": {
         "minimatch": "11.0.8",
-        "css-what": "8.1.0"
+        "css-what": "8.1.0",
+        "domutils": "4.1.2"
     }
 }

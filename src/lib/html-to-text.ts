@@ -1,4 +1,5 @@
-import { compile } from 'html-to-text';
+// html-to-text comes from the CommonJS bundle in dist/vendor, see html-to-text-vendor.cts
+import { compile } from './html-to-text-vendor.cjs';
 import { renameObjectMemberTags } from './html-guard.js';
 
 // Post-process function to clean up excessive newlines

@@ -109,9 +109,9 @@ describe('CommonJS build', () => {
     });
 });
 
-// jsdom and juice pull in ES module only packages, so they ship as the CommonJS bundles that
+// jsdom, juice and html-to-text pull in ES module only packages, so they ship as the CommonJS bundles that
 // scripts/bundle-vendor.js builds, and the packages themselves must never be runtime dependencies
-for (const name of ['jsdom', 'juice']) {
+for (const name of ['jsdom', 'juice', 'html-to-text']) {
     describe(`bundled ${name}`, () => {
         const manifest = require(path.join(root, 'package.json'));
         const vendor = path.join(root, 'dist', 'vendor');
@@ -123,6 +123,7 @@ for (const name of ['jsdom', 'juice']) {
 
         it('loads from dist/vendor, the version the package was built with', () => {
             tools.mimeHtml({ html: '<style>p { color: red; }</style><p>x</p>' });
+            tools.htmlToText('<p>x</p>');
             assert.ok(Object.keys(require.cache).includes(path.join(vendor, `${name}.cjs`)));
             assert.ok(!Object.keys(require.cache).some(file => file.includes(`${path.sep}node_modules${path.sep}${name}${path.sep}`)));
             const packages = require(path.join(vendor, `${name}.packages.json`));
@@ -147,6 +148,14 @@ describe('bundled packages at work', () => {
     it('juice inlines a stylesheet', () => {
         const juice = require(path.join(vendor, 'juice.cjs'));
         assert.match(juice('<style>p { color: red; }</style><p>x</p>'), /<p style="color: red;">x<\/p>/);
+    });
+
+    it('juice and html-to-text carry domutils 4.1 or later, which fixes its denial of service problems', () => {
+        for (const name of ['juice', 'html-to-text']) {
+            const versions = require(path.join(vendor, `${name}.packages.json`)).filter(entry => entry.name === 'domutils');
+            assert.equal(versions.length, 1);
+            assert.ok(parseFloat(versions[0].version) >= 4.1, versions[0].version);
+        }
     });
 
     it('juice does not parse selectors with slick', () => {
