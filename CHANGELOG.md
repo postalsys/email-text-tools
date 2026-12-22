@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.3](https://github.com/postalsys/email-text-tools/compare/v3.2.2...v3.2.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* bundle html-to-text and juice with domutils 4.1 ([f21f865](https://github.com/postalsys/email-text-tools/commit/f21f865c6ba45b27fcdf748739442a70960674a3))
+
 ## [3.2.2](https://github.com/postalsys/email-text-tools/compare/v3.2.1...v3.2.2) (2026-12-21)
 
 
