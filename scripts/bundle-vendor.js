@@ -37,7 +37,8 @@ const SEPARATOR = '\n\n' + '-'.repeat(72) + '\n\n';
 const BUNDLES = [
     {
         name: 'jsdom',
-        entry: "module.exports = require('jsdom');",
+        // parse5 is the copy jsdom parses with (see exceedsTreeBudget() in src/lib/mime-html.ts)
+        entry: "module.exports = { JSDOM: require('jsdom').JSDOM, parse5: require('parse5') };",
         // canvas is an optional native peer that jsdom loads inside a try/catch; it is never installed
         external: ['canvas'],
         patches: [

@@ -100,8 +100,10 @@ function tagOf(el: Element): string {
     return (el.rawTagName || '').toLowerCase();
 }
 
+// The text is put into NFC here, before anything looks at it: U+1FEF composes to a backtick, so text
+// normalized after it has been escaped or fenced could end the code it stands in
 function cleanText(text: string): string {
-    return text.replace(INVISIBLE, '');
+    return text.normalize('NFC').replace(INVISIBLE, '');
 }
 
 function oneLine(text: string): string {
@@ -166,9 +168,10 @@ function escapeLineStart(line: string): string {
         .replace(/^(\s*)([=-]+)(\s*)$/, (_m, lead: string, run: string, trail: string) => lead + run.replace(/[=-]/g, '\\$&') + trail);
 }
 
-// A destination written so that nothing in it can end the link early or start a new construct
+// A destination written so that nothing in it can end the link early or start a new construct. A
+// backtick would pair with one in a later code span, and GFM splits table cells on a pipe first
 function encodeUrl(url: string): string {
-    return url.replace(/[\s()<>\\]/g, ch => '%' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
+    return url.normalize('NFC').replace(/[\s()<>\\`|]/g, ch => '%' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
 }
 
 // Wraps inline content in a delimiter pair, keeping the whitespace around it outside the pair, as
@@ -235,7 +238,8 @@ function paragraphText(content: string): string {
 }
 
 // The last pass over the whole document: trailing whitespace goes (outside code blocks, whose
-// content is kept as it came), blank lines are reduced to one in a row, and the text is NFC
+// content is kept as it came), blank lines are reduced to one in a row, and the text is NFC (its parts
+// already are, see cleanText(), so this only joins what stands next to each other)
 function normalize(markdown: string): string {
     const out: string[] = [];
     let fence: string | null = null;
@@ -387,10 +391,15 @@ class Converter {
         return node.childNodes.map(child => this.preText(child)).join('');
     }
 
-    codeBlock(el: Element): string {
+    codeBlock(el: Element, ctx: Context): string {
         const text = this.preText(el).replace(/^\n/, '').trimEnd();
         if (!text.trim()) {
             return '';
+        }
+        if (ctx.listDepth > MAX_LIST_DEPTH) {
+            // No indentation is written past the cap, so the item would end inside the fence and the
+            // rest of the code would be read as Markdown
+            return paragraphText(escapeMarkdownText(text));
         }
         const fence = codeFence(text);
         return `${fence}\n${text}\n${fence}`;
@@ -549,7 +558,7 @@ class Converter {
         } else if (tag === 'hr') {
             single = '---';
         } else if (tag === 'pre') {
-            single = this.codeBlock(el);
+            single = this.codeBlock(el, ctx);
         } else if (tag === 'blockquote') {
             single = this.quote(el, ctx);
         } else if (tag === 'li') {

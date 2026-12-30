@@ -288,18 +288,18 @@ describe('hostile input hardening', () => {
             assert.ok(result.startsWith(SKIPPED_PREFIX), result.slice(0, 80));
         });
 
-        it('skips inlining past the selector cap or the element cap on their own', () => {
+        it('skips inlining past the selector cap on its own, and renders text past the element cap', () => {
             const manyRules = mimeHtml({ html: styled(rules(5001), '<p class="c1">x</p>') });
             assert.ok(manyRules.startsWith(SKIPPED_PREFIX), manyRules.slice(0, 80));
             const manyElements = mimeHtml({ html: styled('p { color: red; }', '<i></i>'.repeat(50001)) });
-            assert.ok(manyElements.startsWith(SKIPPED_PREFIX), manyElements.slice(0, 80));
+            assert.ok(manyElements.startsWith('<div style="overflow: auto;"><div style="white-space: pre-wrap;">'), manyElements.slice(0, 80));
         });
 
         it('inlines a large but ordinary message', () => {
             // rules nested in a media query are not matched against elements and do not count
             const css = `${rules(2000)}p.x { color: blue; }\n@media screen { ${rules(4000)} }`;
             const result = mimeHtml({ html: styled(css, '<p class="x">y</p>'.repeat(2000)) });
-            assert.ok(result.startsWith('<div style="overflow: auto; contain: paint;"><div><p'), result.slice(0, 80));
+            assert.ok(result.startsWith('<div style="overflow: auto; contain: paint;"><section><p'), result.slice(0, 80));
             assert.match(result, /color: blue/);
         });
 
@@ -450,7 +450,7 @@ describe('hostile input hardening', () => {
             assert.equal(afterText, false);
             assert.equal(afterMime, true);
             assert.equal(asyncType, 'function');
-            assert.equal(out, '<div style="overflow: auto; contain: paint;"><div><p>x</p></div></div>');
+            assert.equal(out, '<div style="overflow: auto; contain: paint;"><section><p>x</p></section></div>');
         });
 
         it('keeps mimeHtml enumerable and destructurable', () => {
@@ -514,7 +514,7 @@ describe('forbidden style properties the CSSOM could not parse', () => {
             'color: red; /* a */ all /* b */ : unset'
         ]) {
             const out = mimeHtml({ html: `<div style="${style}">x</div>` });
-            assert.equal(out, '<div style="overflow: auto; contain: paint;"><div><div>x</div></div></div>', style);
+            assert.equal(out, '<div style="overflow: auto; contain: paint;"><section><div>x</div></section></div>', style);
         }
     });
 

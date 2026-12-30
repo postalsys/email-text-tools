@@ -9,8 +9,12 @@
 // The literal require() path is what @yao-pkg/pkg follows to put the bundle into a binary.
 
 import type * as Jsdom from 'jsdom';
+import type * as Parse5 from 'parse5';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const jsdom = require('../../vendor/jsdom.cjs') as typeof Jsdom;
+const jsdom = require('../../vendor/jsdom.cjs') as { JSDOM: typeof Jsdom.JSDOM; parse5: typeof Parse5 };
 
 export const JSDOM: typeof Jsdom.JSDOM = jsdom.JSDOM;
+
+/** The HTML parser jsdom itself uses, for counting what a body would create before jsdom builds it */
+export const parse5: typeof Parse5 = jsdom.parse5;

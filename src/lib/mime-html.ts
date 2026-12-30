@@ -8,7 +8,7 @@ import type { WorkerPoolStats } from './worker-pool.js';
 import { MAX_NESTING_DEPTH, exceedsNestingDepth, fallbackText } from './html-guard.js';
 import { INLINE_STYLE_BLOCK } from './inline-style.js';
 import { JUICE_WORKER_PATH } from './commonjs.cjs';
-import { JSDOM } from './jsdom.cjs';
+import { JSDOM, parse5 } from './jsdom.cjs';
 
 import textToHtml from './text-to-html.js';
 
@@ -229,7 +229,6 @@ const MAX_STYLE_TEXT = 256 * 1024;
 // element, a quarter of that when none does. Past any of them the sanitized HTML is returned
 // without inlined CSS, and the wrapper says so.
 const MAX_INLINE_SELECTORS = 5000;
-const MAX_INLINE_ELEMENTS = 50000;
 const MAX_INLINE_WORK = 5000000;
 
 // Selectors juice would match against the document: every selector of every rule at the top level
@@ -329,6 +328,55 @@ function filterCss(css: string): string {
     return output.join('');
 }
 
+// What the parser may build from one message. It reopens unclosed formatting elements in every
+// following paragraph, with all their attributes, so a few kilobytes of markup can become a tree of
+// hundreds of megabytes. A 1 MB data table is about this many elements; anything larger is shown as text
+const MAX_ELEMENTS = 50000;
+const MAX_ATTRIBUTE_TEXT = 4 * 1024 * 1024;
+
+class TreeBudgetError extends Error {}
+
+// Parses the message once with an adapter that counts, and stops as soon as a limit is passed. The
+// text alone does not tell: an end tag inside an attribute value or a comment looks like any other
+function exceedsTreeBudget(html: string): boolean {
+    let elements = 0;
+    let attributeText = 0;
+    let depth = 0;
+    const base = parse5.defaultTreeAdapter;
+    const treeAdapter: typeof base = {
+        ...base,
+        createElement(tagName, namespace, attrs) {
+            elements++;
+            for (const attr of attrs) {
+                attributeText += attr.name.length + attr.value.length;
+            }
+            if (elements > MAX_ELEMENTS || attributeText > MAX_ATTRIBUTE_TEXT) {
+                throw new TreeBudgetError();
+            }
+            return base.createElement(tagName, namespace, attrs);
+        },
+        onItemPush() {
+            if (++depth > MAX_NESTING_DEPTH) {
+                throw new TreeBudgetError();
+            }
+        },
+        onItemPop() {
+            depth--;
+        }
+    };
+    try {
+        // jsdom parses with scripting off. With the default (on) everything inside <noscript> is one
+        // text node and would not be counted
+        parse5.parse(html, { treeAdapter, scriptingEnabled: false });
+        return false;
+    } catch (err) {
+        if (err instanceof TreeBudgetError) {
+            return true;
+        }
+        throw err;
+    }
+}
+
 // Sanitizes the whole document and strips the CSS juice is known to choke on. Returns the HTML
 // to run juice on and whether any style text is left for juice to inline.
 function prepareHtml(message: MimeHtmlMessage): { html: string; hasStyle: boolean; inliningSkipped: boolean } {
@@ -344,6 +392,9 @@ function prepareHtml(message: MimeHtmlMessage): { html: string; hasStyle: boolea
 
     if (exceedsNestingDepth(html, MAX_NESTING_DEPTH)) {
         throw new Error('HTML is nested too deep to process');
+    }
+    if (exceedsTreeBudget(html)) {
+        throw new Error('HTML creates too many elements to process');
     }
 
     if (!STYLE_TAG.test(html)) {
@@ -390,7 +441,7 @@ function prepareHtml(message: MimeHtmlMessage): { html: string; hasStyle: boolea
     let inliningSkipped = false;
     if (hasStyle) {
         const elements = root.getElementsByTagName('*').length;
-        if (selectors > MAX_INLINE_SELECTORS || elements > MAX_INLINE_ELEMENTS || selectors * elements > MAX_INLINE_WORK) {
+        if (selectors > MAX_INLINE_SELECTORS || selectors * elements > MAX_INLINE_WORK) {
             hasStyle = false;
             inliningSkipped = true;
         }
@@ -431,6 +482,29 @@ function removeStyleProperties(node: HTMLElement, rule: StyleRule): void {
     }
 }
 
+// Unwrapping a forbidden element can leave a nesting no parser builds (li > div > li), and its leftover
+// end tags would close the wrappers around the message. The body is sanitized again until it is the
+// same after another parse, which is what the page showing it does
+const STABLE_PASSES = 5;
+
+function stableHtml(dom: HTMLElement): string {
+    let html = dom.innerHTML.trim();
+    for (let i = 0; i < STABLE_PASSES; i++) {
+        const again = DOMPurify.sanitize(html, {
+            USE_PROFILES,
+            FORBID_TAGS: FORBID_TAGS_ALL,
+            FORBID_ATTR,
+            ADD_ATTR: ['target'],
+            FORCE_BODY: true
+        }).trim();
+        if (again === html) {
+            return html;
+        }
+        html = again;
+    }
+    throw new Error('HTML does not survive another parse');
+}
+
 // The sanitization pass that produces the output (the second one when there was a stylesheet to
 // inline, the only one otherwise) and the post-processing of its result.
 function finishHtml(html: string, inliningSkipped: boolean): string {
@@ -461,8 +535,9 @@ function finishHtml(html: string, inliningSkipped: boolean): string {
         if (styleText.indexOf('\\') >= 0) {
             // A browser resolves CSS escapes in property names (p\osition is position) but jsdom's
             // CSSOM does not, so the checks below would miss them. Decode first and write the
-            // decoded text back so the CSSOM sees the same properties the browser will
-            styleText = decodeCssEscapes(styleText);
+            // decoded text back, so the CSSOM and the checks below see the properties the browser will
+            // read. A decoded double backslash leaves one that would start another escape, so none is kept
+            styleText = decodeCssEscapes(styleText).replace(/\\/g, '');
             node.setAttribute('style', styleText);
         }
         if (ALL_RULE.hint.test(styleText) && ALL_RULE.declaration.test(styleText)) {
@@ -487,8 +562,10 @@ function finishHtml(html: string, inliningSkipped: boolean): string {
     // position that slipped past the filter would still be clipped by it. The attribute tells
     // the caller the CSS inlining caps were hit
     const marker = inliningSkipped ? ' data-css-inlining="skipped"' : '';
-    const body = bodyStyles ? `<div style="${he.encode(bodyStyles)}">` : '<div>';
-    return `<div style="overflow: auto; contain: paint;"${marker}>${body}${dom.innerHTML.trim()}</div></div>`;
+    // A section, because a parser that meets a <li> or <dd> closes the open one of the page around the
+    // message: it looks for it through any number of div elements, but not past a section
+    const body = bodyStyles ? `<section style="${he.encode(bodyStyles)}">` : '<section>';
+    return `<div style="overflow: auto; contain: paint;"${marker}>${body}${stableHtml(dom)}</section></div>`;
 }
 
 // Runs the pipeline and renders the plain text fallback when it fails, for example when a
