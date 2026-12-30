@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.2.7](https://github.com/postalsys/email-text-tools/compare/v3.2.6...v3.2.7) (2026-12-30)
+
+
+### Bug Fixes
+
+* keep a rendered message inside its wrapper and its limits ([a5746fa](https://github.com/postalsys/email-text-tools/commit/a5746fa672d54819ca4875bbcb03a6795d89e3b1))
+* update dependencies ([eeb528f](https://github.com/postalsys/email-text-tools/commit/eeb528f274053dfdd26303f78ae3495e12cf6a2b))
+
 ## [3.2.6](https://github.com/postalsys/email-text-tools/compare/v3.2.5...v3.2.6) (2026-12-29)
 
 
